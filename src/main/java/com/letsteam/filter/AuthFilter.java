@@ -80,8 +80,15 @@ public class AuthFilter implements Filter {
             return;
         }
 
-        // Not logged in: send the visitor to the login page and remember the target.
-        String next = URLEncoder.encode(path, StandardCharsets.UTF_8);
+        // Not logged in: send the visitor to the login page and remember the target,
+        // including its query string so the visitor returns to the exact page
+        // (for example /teacher/teams?projectId=1).
+        String target = path;
+        String query = request.getQueryString();
+        if (query != null && !query.isEmpty()) {
+            target = target + "?" + query;
+        }
+        String next = URLEncoder.encode(target, StandardCharsets.UTF_8);
         response.sendRedirect(request.getContextPath() + "/login?next=" + next);
     }
 
