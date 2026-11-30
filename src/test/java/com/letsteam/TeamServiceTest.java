@@ -3,6 +3,8 @@ package com.letsteam;
 import com.letsteam.dao.JoinRequestDao;
 import com.letsteam.dao.ProjectDao;
 import com.letsteam.dao.TeamDao;
+import com.letsteam.model.AllocationPlan;
+import com.letsteam.model.AllocationResult;
 import com.letsteam.model.JoinRequest;
 import com.letsteam.model.Project;
 import com.letsteam.model.Team;
@@ -19,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -373,6 +376,112 @@ class TeamServiceTest {
 
     // ------------------------------------------------------------------ test helpers
 
+    // ------------------------------------------------------------ random allocation
+
+    @Test
+    @DisplayName("Allocation fills the free seats of the existing teams first")
+    void allocationFillsFreeSeatsFirst() throws Exception {
+        long projectId = openProject(1, 4);
+        Team existing = service.createTeam(LEADER, projectId, "Alpha"); // 1 of 4 seats used
+        teamDao.candidates.addAll(List.of(101L, 102L, 103L, 104L));
+
+        AllocationResult result = service.allocateRandomly(TEACHER, projectId);
+
+        assertEquals(4, teamDao.countMembers(existing.getId()));
+        assertEquals(4, result.getStudentsAllocated());
+        assertEquals(1, result.getTeamsCreated());
+        assertEquals(0, result.getStudentsUnassigned());
+    }
+
+    @Test
+    @DisplayName("New teams stay between the minimum and maximum team size")
+    void allocationKeepsTeamSizesValid() throws Exception {
+        long projectId = openProject(2, 3);
+        teamDao.candidates.addAll(List.of(101L, 102L, 103L, 104L, 105L));
+
+        AllocationResult result = service.allocateRandomly(TEACHER, projectId);
+
+        assertEquals(5, result.getStudentsAllocated());
+        assertEquals(0, result.getStudentsUnassigned());
+        for (Team team : teamDao.findByProject(projectId)) {
+            int members = teamDao.countMembers(team.getId());
+            assertTrue(members >= 2 && members <= 3, "invalid team size: " + members);
+            // The leader of a new team is also its first member.
+            assertTrue(teamDao.isMember(team.getId(), team.getLeaderId()));
+        }
+    }
+
+    @Test
+    @DisplayName("A group smaller than the minimum size stays unassigned")
+    void allocationLeavesTooSmallGroupUnassigned() throws Exception {
+        long projectId = openProject(3, 3);
+        teamDao.candidates.addAll(List.of(101L, 102L, 103L, 104L));
+
+        AllocationResult result = service.allocateRandomly(TEACHER, projectId);
+
+        assertEquals(3, result.getStudentsAllocated());
+        assertEquals(1, result.getStudentsUnassigned());
+        assertEquals(1, result.getTeamsCreated());
+    }
+
+    @Test
+    @DisplayName("Running the allocation twice does not place a student twice")
+    void allocationIsNotRepeated() throws Exception {
+        long projectId = openProject(2, 4);
+        teamDao.candidates.addAll(List.of(101L, 102L, 103L));
+
+        service.allocateRandomly(TEACHER, projectId);
+        AllocationResult second = service.allocateRandomly(TEACHER, projectId);
+
+        assertEquals(0, second.getStudentsAllocated());
+        assertEquals(0, second.getTeamsCreated());
+        assertEquals(1, teamDao.findByProject(projectId).size());
+    }
+
+    @Test
+    @DisplayName("Only the teacher who owns the project may allocate")
+    void allocationRefusesOtherTeacher() {
+        long projectId = openProject(2, 4);
+        teamDao.candidates.add(101L);
+
+        ValidationException error = assertThrows(ValidationException.class,
+                () -> service.allocateRandomly(999L, projectId));
+
+        assertTrue(error.getFieldErrors().containsKey("project"));
+        assertTrue(teamDao.findByProject(projectId).isEmpty());
+    }
+
+    @Test
+    @DisplayName("A closed project refuses the allocation")
+    void allocationRefusesClosedProject() {
+        long projectId = project(2, 4, "CLOSED");
+        teamDao.candidates.add(101L);
+
+        ValidationException error = assertThrows(ValidationException.class,
+                () -> service.allocateRandomly(TEACHER, projectId));
+
+        assertTrue(error.getFieldErrors().containsKey("project"));
+    }
+
+    // -------------------------------------------------------------------- helpers
+
+    private long openProject(int minTeamSize, int maxTeamSize) {
+        return project(minTeamSize, maxTeamSize, "OPEN");
+    }
+
+    private long project(int minTeamSize, int maxTeamSize, String status) {
+        Project project = new Project();
+        project.setTeacherId(TEACHER);
+        project.setTeacherName("Test Teacher");
+        project.setTitle("Allocation project");
+        project.setDescription("Created by TeamServiceTest");
+        project.setDeadline(LocalDate.now().plusDays(30));
+        project.setMinTeamSize(minTeamSize);
+        project.setMaxTeamSize(maxTeamSize);
+        project.setStatus(status);
+        return projectDao.insert(project);
+    }
+
     private long openProject(int maxTeamSize) {
         Project project = new Project();
         project.setTeacherId(TEACHER);
@@ -460,6 +569,42 @@ class TeamServiceTest {
             return teams.values().stream()
                     .anyMatch(team -> team.getProjectId() == projectId
                             && team.getName().equalsIgnoreCase(name));
+        }
+
+        /** Students the allocation may use; a test fills this list. */
+        private final List<Long> candidates = new ArrayList<>();
+
+        @Override
+        public List<Long> findUnassignedStudentIds(long projectId) {
+            List<Long> result = new ArrayList<>();
+            for (Long studentId : candidates) {
+                boolean alreadyInTeam = teams.values().stream()
+                        .filter(team -> team.getProjectId() == projectId)
+                        .anyMatch(team -> isMember(team.getId(), studentId));
+                if (!alreadyInTeam) {
+                    result.add(studentId);
+                }
+            }
+            return result;
+        }
+
+        @Override
+        public void saveAllocation(long projectId, AllocationPlan plan) {
+            for (AllocationPlan.NewTeam newTeam : plan.getNewTeams()) {
+                Team team = new Team();
+                team.setProjectId(projectId);
+                team.setName(newTeam.getName());
+                team.setLeaderId(newTeam.getStudentIds().get(0));
+                long teamId = createTeam(team);
+                for (int i = 1; i < newTeam.getStudentIds().size(); i++) {
+                    addMember(teamId, newTeam.getStudentIds().get(i));
+                }
+            }
+            for (AllocationPlan.SeatFill fill : plan.getSeatFills()) {
+                for (Long studentId : fill.getStudentIds()) {
+                    addMember(fill.getTeamId(), studentId);
+                }
+            }
         }
 
         boolean isMember(long teamId, long studentId) {
