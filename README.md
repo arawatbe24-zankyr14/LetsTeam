@@ -121,14 +121,34 @@ department through `db/seed.sql`. Students register through the web application.
 `/status` shows the JDBC URL, the database version and the row count of every table.
 It is read-only and useful while developing.
 
-## 7. Build phases
+## 7. Pages and routes
+
+Every page is a servlet that forwards to a JSP in `WEB-INF/views`, so the JSP files
+cannot be opened directly.
+
+| Path | Methods | Who | Purpose |
+|---|---|---|---|
+| `/` , `/home` | GET | everyone | Landing page with login/register links |
+| `/register` | GET, POST | visitors | Student registration (teachers cannot register) |
+| `/login` | GET, POST | visitors | Sign in as student or teacher |
+| `/logout` | POST | signed in | End the session |
+| `/dashboard` | GET | signed in | Role-specific start page |
+| `/projects` | GET | students | Browse open projects |
+| `/teams` | GET, POST | students | Teams of a project, create a team, request to join |
+| `/requests` | POST | students | Leader approve/reject, student accept/decline |
+| `/my-team` | GET | students | Own team and pending requests |
+| `/teacher/projects` | GET, POST | teachers | List/create own projects, run random allocation |
+| `/teacher/teams` | GET | teachers | Teams and members of an owned project |
+| `/status` | GET | everyone | Diagnostic page (JDBC URL, DB version, row counts) |
+
+## 8. Build phases
 
 | Phase | Content | Status |
 |---|---|---|
 | 0 | Maven project, schema, seed, configuration, landing page, JDBC foundation | done |
-| 1 | Student registration, login/logout, sessions, role-based access | planned |
-| 2 | Teacher creates projects, students browse projects | planned |
-| 3 | Create team, join requests, leader decisions, invitations | planned |
-| 4 | Random allocation of unassigned students | planned |
-| 5 | Teacher monitoring dashboard | planned |
-| 6 | Tests, input validation hardening, final verification | planned |
+| 1 | Student registration, login/logout, sessions, role-based access | done |
+| 2 | Teacher creates projects, students browse projects | done |
+| 3 | Create team, join requests, leader approve/reject, student accept/decline | done |
+| 4 | Random allocation of unassigned students | done |
+| 5 | Teacher view of teams and members | done |
+| 6 | Tests, input validation hardening, final verification | done |
