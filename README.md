@@ -92,11 +92,17 @@ database must be running when `verify.sh` is executed.
 ## 4. Deploy to Apache Tomcat 10.1
 
 ```bash
-cp target/LetsTeam.war "$CATALINA_HOME/webapps/"
+# option A (recommended): application at the server root
+cp target/LetsTeam.war "$CATALINA_HOME/webapps/ROOT.war"
+
+# option B: application in its own context
+cp target/LetsTeam.war "$CATALINA_HOME/webapps/LetsTeam.war"
+
 "$CATALINA_HOME/bin/startup.sh"
 ```
 
-Open <http://localhost:8080/LetsTeam/>.
+Open <http://localhost:8080/> (option A) or <http://localhost:8080/LetsTeam/>
+(option B). Both deployments were verified with this WAR on Apache Tomcat 10.1.62.
 
 The WAR uses the Jakarta EE 10 namespace (`jakarta.servlet.*`), so it needs
 Tomcat 10.1 or newer - it will not run on Tomcat 9.
