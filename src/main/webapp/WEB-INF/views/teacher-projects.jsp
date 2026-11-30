@@ -124,7 +124,7 @@
                         <td><c:out value="${project.minTeamSize}"/> - <c:out value="${project.maxTeamSize}"/></td>
                         <td>
                             <a class="button"
-                               href="${pageContext.request.contextPath}/teams?projectId=${project.id}">Teams</a>
+                               href="${pageContext.request.contextPath}/teacher/teams?projectId=${project.id}">Teams</a>
                             <form class="inline-form" method="post"
                                   action="${pageContext.request.contextPath}/teacher/projects">
                                 <input type="hidden" name="action" value="allocate">

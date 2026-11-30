@@ -376,6 +376,40 @@ class TeamServiceTest {
 
     // ------------------------------------------------------------------ test helpers
 
+    // ------------------------------------------------------------ teacher team view
+
+    @Test
+    @DisplayName("The owner of a project sees its teams and their members")
+    void ownerSeesTeamsAndMembers() throws Exception {
+        long projectId = openProject(4);
+        service.createTeam(LEADER, projectId, "Alpha");
+        service.createTeam(ANOTHER_STUDENT, projectId, "Beta");
+
+        List<Team> teams = service.findTeamsForTeacher(TEACHER, projectId);
+
+        assertEquals(2, teams.size());
+        for (Team team : teams) {
+            assertEquals(1, service.members(team.getId()).size());
+        }
+    }
+
+    @Test
+    @DisplayName("Another teacher cannot see the teams of a project")
+    void otherTeacherCannotSeeTeams() {
+        long projectId = openProject(4);
+
+        ValidationException error = assertThrows(ValidationException.class,
+                () -> service.findTeamsForTeacher(ANOTHER_STUDENT, projectId));
+
+        assertTrue(error.getFieldErrors().containsKey("project"));
+    }
+
+    @Test
+    @DisplayName("A project that does not exist cannot be opened")
+    void unknownProjectCannotBeOpened() {
+        assertThrows(ValidationException.class, () -> service.findTeamsForTeacher(TEACHER, 9999L));
+    }
+
     // ------------------------------------------------------------ random allocation
 
     @Test

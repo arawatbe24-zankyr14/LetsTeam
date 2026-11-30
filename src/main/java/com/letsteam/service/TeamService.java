@@ -215,8 +215,7 @@ public class TeamService {
         Project project = requireProject(projectId);
         if (project.getTeacherId() != teacherId) {
             throw invalid("project", "Only the teacher who owns this project can run the allocation.");
-        }
-        requireJoinable(project);
+        }        requireJoinable(project);
 
         List<Team> teams = teamDao.findByProject(projectId);
         List<Long> waiting = new ArrayList<>(teamDao.findUnassignedStudentIds(projectId));
@@ -278,6 +277,20 @@ public class TeamService {
     // --------------------------------------------------------------------- queries
 
     public List<Team> findTeams(long projectId) {
+        return teamDao.findByProject(projectId);
+    }
+
+    /**
+     * Teams of one project, but only for the teacher who owns it.
+     *
+     * <p>The ownership rule lives in the service, not in the servlet, so it is covered by
+     * the unit tests and both the allocation and the team view use the same rule.</p>
+     */
+    public List<Team> findTeamsForTeacher(long teacherId, long projectId) throws ValidationException {
+        Project project = requireProject(projectId);
+        if (project.getTeacherId() != teacherId) {
+            throw invalid("project", "Only the teacher who owns this project can see its teams.");
+        }
         return teamDao.findByProject(projectId);
     }
 
