@@ -9,6 +9,7 @@ import java.time.format.DateTimeParseException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Business rules for projects: validation of the teacher's form and the queries
@@ -102,6 +103,11 @@ public class ProjectService {
     /** All projects, for the student browsing page. */
     public List<Project> findAll() {
         return projectDao.findAll();
+    }
+
+    /** One project by id, used by the team pages. */
+    public Optional<Project> findById(long id) {
+        return projectDao.findById(id);
     }
 
     /**

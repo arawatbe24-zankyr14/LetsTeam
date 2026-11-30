@@ -17,7 +17,6 @@ USE letsteam;
 
 -- Drop in reverse dependency order -------------------------------------
 DROP TABLE IF EXISTS allocation_runs;
-DROP TABLE IF EXISTS invitations;
 DROP TABLE IF EXISTS join_requests;
 DROP TABLE IF EXISTS team_members;
 DROP TABLE IF EXISTS teams;
@@ -50,6 +49,7 @@ CREATE TABLE projects (
     deadline      DATE         NOT NULL,
     min_team_size INT          NOT NULL,
     max_team_size INT          NOT NULL,
+    status        ENUM('OPEN','CLOSED') NOT NULL DEFAULT 'OPEN',
     created_at    TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_projects_teacher (teacher_id),
@@ -96,42 +96,29 @@ CREATE TABLE team_members (
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------
--- join_requests: a student asks to join a team, the team leader decides.
--- One row per (team, student); a rejected student may ask again and the
--- existing row is set back to PENDING.
+-- join_requests: the single membership workflow.
+--   PENDING  -> the leader has to approve or reject
+--   APPROVED -> the student has to accept or decline
+--   ACCEPTED -> the student is now a team member
+--   REJECTED / DECLINED -> the request is closed
+-- One row per (team, student); a rejected or declined student may ask again
+-- and the existing row is set back to PENDING.
 -- ---------------------------------------------------------------------
 CREATE TABLE join_requests (
     id         BIGINT      NOT NULL AUTO_INCREMENT,
     team_id    BIGINT      NOT NULL,
     student_id BIGINT      NOT NULL,
     message    VARCHAR(500) NULL,
-    status     ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+    status     ENUM('PENDING','APPROVED','REJECTED','ACCEPTED','DECLINED')
+               NOT NULL DEFAULT 'PENDING',
     created_at TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
     decided_at DATETIME    NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uk_requests_team_student (team_id, student_id),
     KEY idx_requests_status (status),
+    KEY idx_requests_student (student_id),
     CONSTRAINT fk_requests_team FOREIGN KEY (team_id) REFERENCES teams (id) ON DELETE CASCADE,
     CONSTRAINT fk_requests_student FOREIGN KEY (student_id) REFERENCES users (id)
-) ENGINE = InnoDB;
-
--- ---------------------------------------------------------------------
--- invitations: a team leader invites a student, the student accepts/declines.
--- ---------------------------------------------------------------------
-CREATE TABLE invitations (
-    id         BIGINT    NOT NULL AUTO_INCREMENT,
-    team_id    BIGINT    NOT NULL,
-    student_id BIGINT    NOT NULL,
-    invited_by BIGINT    NOT NULL,
-    status     ENUM('PENDING','ACCEPTED','DECLINED') NOT NULL DEFAULT 'PENDING',
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    decided_at DATETIME  NULL,
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_invitations_team_student (team_id, student_id),
-    KEY idx_invitations_student (student_id),
-    CONSTRAINT fk_invitations_team FOREIGN KEY (team_id) REFERENCES teams (id) ON DELETE CASCADE,
-    CONSTRAINT fk_invitations_student FOREIGN KEY (student_id) REFERENCES users (id),
-    CONSTRAINT fk_invitations_inviter FOREIGN KEY (invited_by) REFERENCES users (id)
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------

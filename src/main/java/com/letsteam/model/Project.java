@@ -19,6 +19,8 @@ public class Project {
     private LocalDate deadline;
     private int minTeamSize;
     private int maxTeamSize;
+    /** {@code OPEN} while teams may be created and joined, otherwise {@code CLOSED}. */
+    private String status = "OPEN";
     private LocalDateTime createdAt;
 
     public long getId() {
@@ -84,6 +86,24 @@ public class Project {
 
     public void setMaxTeamSize(int maxTeamSize) {
         this.maxTeamSize = maxTeamSize;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    /** True while students may still create teams and request to join. */
+    public boolean isOpen() {
+        return "OPEN".equals(status);
+    }
+
+    /** True when the deadline is before today. */
+    public boolean isPastDeadline() {
+        return deadline != null && deadline.isBefore(LocalDate.now());
     }
 
     public LocalDateTime getCreatedAt() {

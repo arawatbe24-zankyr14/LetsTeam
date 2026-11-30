@@ -24,7 +24,7 @@ public class JdbcProjectDao implements ProjectDao {
 
     private static final String SELECT =
             "SELECT p.id, p.teacher_id, u.full_name AS teacher_name, p.title, p.description, "
-                    + "p.deadline, p.min_team_size, p.max_team_size, p.created_at "
+                    + "p.deadline, p.min_team_size, p.max_team_size, p.status, p.created_at "
                     + "FROM projects p JOIN users u ON u.id = p.teacher_id ";
 
     @Override
@@ -111,6 +111,7 @@ public class JdbcProjectDao implements ProjectDao {
         project.setDeadline(rows.getDate("deadline").toLocalDate());
         project.setMinTeamSize(rows.getInt("min_team_size"));
         project.setMaxTeamSize(rows.getInt("max_team_size"));
+        project.setStatus(rows.getString("status"));
         Timestamp createdAt = rows.getTimestamp("created_at");
         if (createdAt != null) {
             project.setCreatedAt(createdAt.toLocalDateTime());

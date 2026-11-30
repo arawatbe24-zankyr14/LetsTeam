@@ -24,7 +24,7 @@ class DatabaseFoundationTest {
 
     private static final String[] TABLES = {
             "users", "projects", "teams", "team_members",
-            "join_requests", "invitations", "allocation_runs"
+            "join_requests", "allocation_runs"
     };
 
     @Test
