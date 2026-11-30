@@ -1,4 +1,5 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,6 +13,18 @@
 <header class="topbar">
     <span class="brand">LetsTeam</span>
     <nav class="topnav">
+        <c:choose>
+            <c:when test="${not empty sessionScope.currentUser}">
+                <a href="${pageContext.request.contextPath}/dashboard">Dashboard</a>
+                <form class="inline-form" method="post" action="${pageContext.request.contextPath}/logout">
+                    <button type="submit" class="link-button">Log out</button>
+                </form>
+            </c:when>
+            <c:otherwise>
+                <a href="${pageContext.request.contextPath}/login">Log in</a>
+                <a href="${pageContext.request.contextPath}/register">Register</a>
+            </c:otherwise>
+        </c:choose>
         <a href="${pageContext.request.contextPath}/status">Database status</a>
     </nav>
 </header>
@@ -42,12 +55,15 @@
                 Browse projects, create a team, ask to join an existing team, answer invitations,
                 and get allocated into a team automatically if you are still unassigned.
             </p>
-            <p class="muted">Student accounts are created with the registration form.</p>
+            <p class="muted">
+                Student accounts are created with the
+                <a href="${pageContext.request.contextPath}/register">registration form</a>.
+            </p>
         </section>
     </div>
 
     <p class="muted small">
-        Build status: Phase 0 - project skeleton, database schema and configuration.
+        Build status: Phase 1 - registration, login and session handling.
     </p>
 </main>
 
