@@ -141,6 +141,18 @@ cannot be opened directly.
 | `/teacher/teams` | GET | teachers | Teams and members of an owned project |
 | `/status` | GET | everyone | Diagnostic page (JDBC URL, DB version, row counts) |
 
+### Status codes
+
+Every error is rendered by `WEB-INF/views/error.jsp`, mapped in `web.xml`.
+
+| Situation | Response |
+|---|---|
+| URL that no servlet is mapped to | 404 "Page not found" |
+| Protected page opened without a session | 302 to `/login?next=...`, then back to the page after signing in |
+| Page opened by the wrong role (for example a teacher on `/teams`) | 403 "Access denied" |
+| Missing or invalid form value | 400 with the message written by the servlet |
+| Unexpected server error | 500 with a generic message, no stack trace |
+
 ## 8. Build phases
 
 | Phase | Content | Status |
