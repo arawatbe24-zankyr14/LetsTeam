@@ -181,7 +181,7 @@ class TeamServiceTest {
     void rejectsRequestWhenTeamFull() throws Exception {
         long projectId = openProject(2);
         long teamId = service.createTeam(LEADER, projectId, "Alpha").getId();
-        requestDao.addMember(teamId, OTHER);
+        teamDao.addMember(teamId, OTHER);
 
         ValidationException error = assertThrows(ValidationException.class,
                 () -> service.requestToJoin(STUDENT, teamId, null));
@@ -249,7 +249,7 @@ class TeamServiceTest {
         service.requestToJoin(STUDENT, teamId, null);
         long requestId = requestDao.findByTeamAndStudent(teamId, STUDENT).orElseThrow().getId();
 
-        requestDao.addMember(teamId, OTHER);
+        teamDao.addMember(teamId, OTHER);
 
         ValidationException error = assertThrows(ValidationException.class,
                 () -> service.approve(LEADER, requestId));
@@ -332,7 +332,7 @@ class TeamServiceTest {
         long requestId = requestDao.findByTeamAndStudent(teamId, STUDENT).orElseThrow().getId();
         service.approve(LEADER, requestId);
 
-        requestDao.addMember(teamId, OTHER);
+        teamDao.addMember(teamId, OTHER);
 
         ValidationException error = assertThrows(ValidationException.class,
                 () -> service.accept(STUDENT, requestId));
