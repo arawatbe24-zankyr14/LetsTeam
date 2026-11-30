@@ -37,6 +37,7 @@ class TeamServiceTest {
     private static final long LEADER = 10L;
     private static final long STUDENT = 20L;
     private static final long OTHER = 30L;
+    private static final long ANOTHER_STUDENT = 40L;
     private static final long TEACHER = 1L;
 
     private FakeTeamDao teamDao;
@@ -361,7 +362,7 @@ class TeamServiceTest {
         long alpha = service.createTeam(LEADER, projectId, "Alpha").getId();
         long beta = service.createTeam(OTHER, projectId, "Beta").getId();
         service.requestToJoin(STUDENT, alpha, null);
-        service.requestToJoin(OTHER, alpha, null);
+        service.requestToJoin(ANOTHER_STUDENT, alpha, null);
         service.requestToJoin(STUDENT, beta, null);
 
         List<JoinRequest> inbox = service.pendingForLeader(LEADER);

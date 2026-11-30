@@ -153,14 +153,16 @@ class TeamWorkflowIntegrationTest {
         long projectId = insertProject("Phase 3 Capacity", 2, 2);
         Team team = service.createTeam(leaderId, projectId, "Full Team");
 
+        // The third student asks while a seat is still free.
+        service.requestToJoin(thirdId, team.getId(), null);
+        long second = requestDao.findByTeamAndStudent(team.getId(), thirdId).orElseThrow().getId();
+
+        // Now the second seat is taken, so the pending request can no longer be approved.
         service.requestToJoin(studentId, team.getId(), null);
         long first = requestDao.findByTeamAndStudent(team.getId(), studentId).orElseThrow().getId();
         service.approve(leaderId, first);
         service.accept(studentId, first);
         assertEquals(2, teamDao.countMembers(team.getId()));
-
-        service.requestToJoin(thirdId, team.getId(), null);
-        long second = requestDao.findByTeamAndStudent(team.getId(), thirdId).orElseThrow().getId();
 
         ValidationException error = assertThrows(ValidationException.class,
                 () -> service.approve(leaderId, second));
