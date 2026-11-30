@@ -18,6 +18,9 @@ USE letsteam;
 -- Drop in reverse dependency order -------------------------------------
 DROP TABLE IF EXISTS allocation_runs;
 DROP TABLE IF EXISTS join_requests;
+-- Phase 3 replaced invitations with the single join_requests workflow.
+-- It is still dropped so that databases created by an older schema can be reset.
+DROP TABLE IF EXISTS invitations;
 DROP TABLE IF EXISTS team_members;
 DROP TABLE IF EXISTS teams;
 DROP TABLE IF EXISTS projects;
