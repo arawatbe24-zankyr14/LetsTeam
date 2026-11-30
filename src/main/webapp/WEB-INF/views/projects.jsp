@@ -24,8 +24,10 @@
 <main class="container">
     <h1>Available projects</h1>
     <p class="lead">
-        These are the projects published by your teachers. Pick one and form a team
-        whose size fits the limits shown below.
+                        <p class="lead small">
+                            These are the projects published by your teachers. Open a project to create
+                            a team or to request to join an existing one.
+                        </p>
     </p>
 
     <c:choose>
@@ -44,6 +46,9 @@
                         <p class="small">
                             Deadline: <strong><c:out value="${project.deadline}"/></strong><br>
                             Team size: <strong><c:out value="${project.minTeamSize}"/> - <c:out value="${project.maxTeamSize}"/></strong> students
+                        </p>
+                        <p>
+                            <a class="button" href="${pageContext.request.contextPath}/teams?projectId=${project.id}">Open teams</a>
                         </p>
                     </section>
                 </c:forEach>

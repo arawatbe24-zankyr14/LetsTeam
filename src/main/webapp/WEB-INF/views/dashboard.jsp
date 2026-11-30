@@ -54,8 +54,11 @@
                 </section>
                 <section class="card">
                     <h2>My team</h2>
-                    <p>Create a team, request to join an existing team, or answer an invitation.</p>
-                    <p class="muted small">This part is built in a later phase.</p>
+                    <p>
+                        Create a team, request to join an existing team and answer the requests
+                        waiting for your decision as a team leader.
+                    </p>
+                    <p><a class="button" href="${pageContext.request.contextPath}/my-team">Open my team</a></p>
                 </section>
             </c:otherwise>
         </c:choose>
