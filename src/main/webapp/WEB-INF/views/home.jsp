@@ -52,7 +52,7 @@
         <section class="card">
             <h2>Students</h2>
             <p>
-                Browse projects, create a team, ask to join an existing team, answer invitations,
+                Browse projects, create a team, ask to join an existing team, answer join requests,
                 and get allocated into a team automatically if you are still unassigned.
             </p>
             <p class="muted">
