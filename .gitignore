@@ -1,0 +1,18 @@
+target/
+*.war
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# OS
+.DS_Store
+
+# Local database data / logs (never commit)
+localdb/
+*.log
