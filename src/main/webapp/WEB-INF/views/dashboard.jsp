@@ -38,7 +38,7 @@
                         Create projects with a description, a deadline and minimum / maximum
                         team sizes, then monitor the teams of every project.
                     </p>
-                    <p class="muted small">This part is built in the next phase.</p>
+                    <p><a class="button" href="${pageContext.request.contextPath}/teacher/projects">Open my projects</a></p>
                 </section>
                 <section class="card">
                     <h2>Team allocation</h2>
@@ -50,7 +50,7 @@
                 <section class="card">
                     <h2>Find a project</h2>
                     <p>Browse the project topics published by your teachers.</p>
-                    <p class="muted small">This part is built in the next phase.</p>
+                    <p><a class="button" href="${pageContext.request.contextPath}/projects">Browse projects</a></p>
                 </section>
                 <section class="card">
                     <h2>My team</h2>
