@@ -1,5 +1,6 @@
 package com.letsteam.dao;
 
+import com.letsteam.model.AllocationPlan;
 import com.letsteam.model.Role;
 import com.letsteam.model.Team;
 import com.letsteam.model.User;
@@ -159,6 +160,101 @@ public class JdbcTeamDao implements TeamDao {
             }
         } catch (SQLException e) {
             throw new DaoException("Could not check the team name", e);
+        }
+    }
+
+    @Override
+    public List<Long> findUnassignedStudentIds(long projectId) {
+        String sql = "SELECT u.id FROM users u "
+                + "WHERE u.role = 'STUDENT' "
+                + "AND NOT EXISTS (SELECT 1 FROM team_members m "
+                + "                WHERE m.student_id = u.id AND m.project_id = ?) "
+                + "ORDER BY u.id";
+
+        try (Connection connection = Db.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            statement.setLong(1, projectId);
+            List<Long> ids = new ArrayList<>();
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    ids.add(rows.getLong(1));
+                }
+            }
+            return ids;
+        } catch (SQLException e) {
+            throw new DaoException("Could not read the unassigned students", e);
+        }
+    }
+
+    @Override
+    public void saveAllocation(long projectId, AllocationPlan plan) {
+        if (plan.isEmpty()) {
+            return;
+        }
+
+        String insertTeam = "INSERT INTO teams (project_id, name, leader_id) VALUES (?, ?, ?)";
+        String insertMember = "INSERT INTO team_members (team_id, student_id, project_id) VALUES (?, ?, ?)";
+
+        try (Connection connection = Db.getConnection()) {
+            boolean autoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+            try {
+                // New teams first, so the memberships of the filled seats cannot block them.
+                for (AllocationPlan.NewTeam team : plan.getNewTeams()) {
+                    long teamId = insertTeamRow(connection, insertTeam, projectId, team);
+                    insertMemberRows(connection, insertMember, teamId, projectId, team.getStudentIds());
+                }
+                for (AllocationPlan.SeatFill fill : plan.getSeatFills()) {
+                    insertMemberRows(connection, insertMember, fill.getTeamId(), projectId,
+                            fill.getStudentIds());
+                }
+
+                connection.commit();
+            } catch (SQLException e) {
+                // One refused row means the whole run is undone.
+                connection.rollback();
+                throw e;
+            } finally {
+                connection.setAutoCommit(autoCommit);
+            }
+        } catch (SQLException e) {
+            throw new DaoException("Could not save the random allocation", e);
+        }
+    }
+
+    /** Inserts one new team of the plan; the first student becomes its leader. */
+    private long insertTeamRow(Connection connection, String sql, long projectId,
+                               AllocationPlan.NewTeam team) throws SQLException {
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setLong(1, projectId);
+            statement.setString(2, team.getName());
+            statement.setLong(3, team.getStudentIds().get(0));
+            statement.executeUpdate();
+
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (!keys.next()) {
+                    throw new SQLException("The database did not return a generated team id");
+                }
+                return keys.getLong(1);
+            }
+        }
+    }
+
+    /** Inserts the membership rows of one team inside the running transaction. */
+    private void insertMemberRows(Connection connection, String sql, long teamId, long projectId,
+                                  List<Long> studentIds) throws SQLException {
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            for (Long studentId : studentIds) {
+                statement.setLong(1, teamId);
+                statement.setLong(2, studentId);
+                statement.setLong(3, projectId);
+                statement.addBatch();
+            }
+            statement.executeBatch();
         }
     }
 

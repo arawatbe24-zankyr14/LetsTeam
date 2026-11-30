@@ -1,5 +1,6 @@
 package com.letsteam.dao;
 
+import com.letsteam.model.AllocationPlan;
 import com.letsteam.model.Team;
 import com.letsteam.model.User;
 
@@ -40,4 +41,20 @@ public interface TeamDao {
 
     /** True when the project already has a team with this name. */
     boolean existsName(long projectId, String name);
+
+    /**
+     * Ids of the students that are registered in the application but belong to no team
+     * of this project. They are the candidates of the random allocation.
+     */
+    List<Long> findUnassignedStudentIds(long projectId);
+
+    /**
+     * Writes a whole allocation plan in one transaction: the new teams with their
+     * members and the students that fill free seats of existing teams.
+     *
+     * <p>If any row is refused by the database (for example because a student would be
+     * in two teams of the same project) the whole run is rolled back, so a failed
+     * allocation never leaves half-created teams behind.</p>
+     */
+    void saveAllocation(long projectId, AllocationPlan plan);
 }

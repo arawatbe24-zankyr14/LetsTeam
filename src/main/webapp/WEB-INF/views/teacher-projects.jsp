@@ -25,12 +25,30 @@
     <h1>My projects</h1>
     <p class="lead">
         Create a project with a description, a deadline and the minimum and maximum
-        team size. Students can browse it as soon as it is saved.
+        team size. Students can browse it as soon as it is saved. "Allocate" fills the
+        free seats of the existing teams and groups the remaining students into new teams.
     </p>
 
     <c:if test="${param.created eq '1'}">
         <div class="alert success">
             <p>The project was created.</p>
+        </div>
+    </c:if>
+
+    <c:if test="${not empty param.allocated}">
+        <div class="alert success">
+            <p>
+                Random allocation finished:
+                <strong><c:out value="${param.allocated}"/></strong> student(s) placed,
+                <strong><c:out value="${param.teams}"/></strong> new team(s) created,
+                <strong><c:out value="${param.unassigned}"/></strong> student(s) could not be placed.
+            </p>
+        </div>
+    </c:if>
+
+    <c:if test="${not empty allocationError}">
+        <div class="alert error">
+            <p><c:out value="${allocationError}"/></p>
         </div>
     </c:if>
 
@@ -92,6 +110,7 @@
                     <th>Title</th>
                     <th>Deadline</th>
                     <th>Team size</th>
+                    <th>Actions</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -103,6 +122,16 @@
                         </td>
                         <td><c:out value="${project.deadline}"/></td>
                         <td><c:out value="${project.minTeamSize}"/> - <c:out value="${project.maxTeamSize}"/></td>
+                        <td>
+                            <a class="button"
+                               href="${pageContext.request.contextPath}/teams?projectId=${project.id}">Teams</a>
+                            <form class="inline-form" method="post"
+                                  action="${pageContext.request.contextPath}/teacher/projects">
+                                <input type="hidden" name="action" value="allocate">
+                                <input type="hidden" name="projectId" value="${project.id}">
+                                <button type="submit" class="button">Allocate</button>
+                            </form>
+                        </td>
                     </tr>
                 </c:forEach>
                 </tbody>

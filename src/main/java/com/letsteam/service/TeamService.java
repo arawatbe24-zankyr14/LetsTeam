@@ -6,15 +6,22 @@ import com.letsteam.dao.JdbcProjectDao;
 import com.letsteam.dao.JdbcTeamDao;
 import com.letsteam.dao.ProjectDao;
 import com.letsteam.dao.TeamDao;
+import com.letsteam.model.AllocationPlan;
+import com.letsteam.model.AllocationResult;
 import com.letsteam.model.JoinRequest;
 import com.letsteam.model.Project;
 import com.letsteam.model.Team;
 import com.letsteam.model.User;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
+import java.util.Set;
 
 /**
  * Business rules of team formation.
@@ -32,6 +39,8 @@ public class TeamService {
     private final TeamDao teamDao;
     private final JoinRequestDao requestDao;
     private final ProjectDao projectDao;
+    /** Used to shuffle the unassigned students; a test can pass a fixed seed. */
+    private final Random random;
 
     /** Production constructor: uses the JDBC DAOs. */
     public TeamService() {
@@ -40,9 +49,16 @@ public class TeamService {
 
     /** Constructor for tests, so a fake DAO can be used. */
     public TeamService(TeamDao teamDao, JoinRequestDao requestDao, ProjectDao projectDao) {
+        this(teamDao, requestDao, projectDao, new Random());
+    }
+
+    /** Constructor for tests that need a predictable shuffle. */
+    public TeamService(TeamDao teamDao, JoinRequestDao requestDao, ProjectDao projectDao,
+                       Random random) {
         this.teamDao = teamDao;
         this.requestDao = requestDao;
         this.projectDao = projectDao;
+        this.random = random;
     }
 
     // ---------------------------------------------------------------- team creation
@@ -176,6 +192,87 @@ public class TeamService {
         if (!requestDao.setStatus(requestId, JoinRequest.Status.APPROVED, JoinRequest.Status.DECLINED)) {
             throw invalid("request", "This request was already decided.");
         }
+    }
+
+    // ------------------------------------------------------------ random allocation
+
+    /**
+     * Randomly places the students that are not in a team of this project yet.
+     *
+     * <p>Free seats of the existing teams are filled first. The students that are left
+     * are grouped into new teams whose size stays between the minimum and the maximum
+     * team size of the project, and the first student of a new team becomes its leader.
+     * Students that do not fill a valid team stay unassigned and are only reported.</p>
+     *
+     * <p>{@link TeamDao#saveAllocation} writes the whole plan in one transaction, so a
+     * failure leaves the project unchanged. Running the allocation twice cannot
+     * duplicate a membership, because a student who already belongs to a team of the
+     * project is no longer a candidate.</p>
+     */
+    public AllocationResult allocateRandomly(long teacherId, long projectId)
+            throws ValidationException {
+
+        Project project = requireProject(projectId);
+        if (project.getTeacherId() != teacherId) {
+            throw invalid("project", "Only the teacher who owns this project can run the allocation.");
+        }
+        requireJoinable(project);
+
+        List<Team> teams = teamDao.findByProject(projectId);
+        List<Long> waiting = new ArrayList<>(teamDao.findUnassignedStudentIds(projectId));
+        Collections.shuffle(waiting, random);
+
+        int minSize = project.getMinTeamSize();
+        int maxSize = project.getMaxTeamSize();
+        AllocationPlan plan = new AllocationPlan();
+
+        // 1. Fill the free seats of the teams that already exist.
+        int next = 0;
+        for (Team team : teams) {
+            int freeSeats = Math.max(0, maxSize - team.getMemberCount());
+            List<Long> seats = new ArrayList<>();
+            while (seats.size() < freeSeats && next < waiting.size()) {
+                seats.add(waiting.get(next++));
+            }
+            if (!seats.isEmpty()) {
+                plan.addSeatFill(team.getId(), seats);
+            }
+        }
+        int placedInExistingTeams = next;
+
+        // 2. Group the remaining students into new teams of a valid size.
+        Set<String> plannedNames = new HashSet<>();
+        int left = waiting.size() - next;
+        int placedInNewTeams = 0;
+        while (left >= minSize) {
+            int size = Math.min(maxSize, left);
+            int rest = left - size;
+            // Do not leave a group behind that is smaller than the minimum team size.
+            if (rest > 0 && rest < minSize && left - minSize >= minSize) {
+                size = left - minSize;
+            }
+            List<Long> members = new ArrayList<>(waiting.subList(next, next + size));
+            next += size;
+            left -= size;
+            placedInNewTeams += size;
+            plan.addNewTeam(teamName(projectId, plannedNames), members);
+        }
+
+        teamDao.saveAllocation(projectId, plan);
+        return new AllocationResult(placedInExistingTeams + placedInNewTeams,
+                plan.getNewTeams().size(), left);
+    }
+
+    /** A team name this project does not use yet, for example "Auto Team 2". */
+    private String teamName(long projectId, Set<String> plannedNames) {
+        int number = 1;
+        while (plannedNames.contains("Auto Team " + number)
+                || teamDao.existsName(projectId, "Auto Team " + number)) {
+            number++;
+        }
+        String name = "Auto Team " + number;
+        plannedNames.add(name);
+        return name;
     }
 
     // --------------------------------------------------------------------- queries
