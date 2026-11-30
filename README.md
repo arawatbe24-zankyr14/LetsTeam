@@ -80,9 +80,13 @@ environment variables `LETSTEAM_DB_URL`, `LETSTEAM_DB_USER` and
 ## 3. Build
 
 ```bash
+bash verify.sh             # standard check: build + JUnit tests + WAR
 mvn clean package          # runs the JUnit tests, then builds target/LetsTeam.war
 mvn clean package -DskipTests   # build only
 ```
+
+The JUnit tests connect to the database configured in `db.properties`, so the
+database must be running when `verify.sh` is executed.
 
 ## 4. Run
 
