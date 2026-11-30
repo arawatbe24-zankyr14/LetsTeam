@@ -26,6 +26,7 @@ No Spring, no React, no Node.js, no Firebase and no Supabase anywhere in the pro
 ```
 LetsTeam/
 ├── pom.xml                      Maven WAR project
+├── verify.sh                    build + test script (used as the project check)
 ├── db/
 │   ├── schema.sql               tables (users, projects, teams, ...)
 │   └── seed.sql                 demo teacher + two sample projects
@@ -42,7 +43,7 @@ LetsTeam/
 │   ├── WEB-INF/web.xml          Servlet 6.0 descriptor
 │   ├── WEB-INF/views/*.jsp      JSP views (not reachable directly)
 │   └── css/style.css            stylesheet
-└── src/test/java/com/letsteam/  JUnit 5 tests + embedded Tomcat dev server
+└── src/test/java/com/letsteam/  JUnit 5 tests
 ```
 
 ## 1. Database setup
@@ -77,7 +78,7 @@ For your own MySQL installation either edit this file and rebuild, or set the
 environment variables `LETSTEAM_DB_URL`, `LETSTEAM_DB_USER` and
 `LETSTEAM_DB_PASSWORD`, which take precedence over the file.
 
-## 3. Build
+## 3. Build and test
 
 ```bash
 bash verify.sh             # standard check: build + JUnit tests + WAR
@@ -88,11 +89,7 @@ mvn clean package -DskipTests   # build only
 The JUnit tests connect to the database configured in `db.properties`, so the
 database must be running when `verify.sh` is executed.
 
-## 4. Run
-
-### Option A - deploy the WAR to Tomcat 10.1
-
-Copy `target/LetsTeam.war` into `$CATALINA_HOME/webapps/` and start Tomcat:
+## 4. Deploy to Apache Tomcat 10.1
 
 ```bash
 cp target/LetsTeam.war "$CATALINA_HOME/webapps/"
@@ -101,18 +98,8 @@ cp target/LetsTeam.war "$CATALINA_HOME/webapps/"
 
 Open <http://localhost:8080/LetsTeam/>.
 
-### Option B - local development server (no Tomcat installation needed)
-
-The project contains `src/test/java/com/letsteam/dev/DevServer.java`, which starts an
-embedded Apache Tomcat **10.1** - the same container version as above - with the
-exploded web application:
-
-```bash
-mvn test-compile exec:java
-```
-
-Open <http://localhost:8080/>. This class lives in the test sources, so it is never
-packaged into the WAR.
+The WAR uses the Jakarta EE 10 namespace (`jakarta.servlet.*`), so it needs
+Tomcat 10.1 or newer - it will not run on Tomcat 9.
 
 ## 5. Demo accounts
 
