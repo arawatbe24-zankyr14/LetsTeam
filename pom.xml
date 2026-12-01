@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  LetsTeam - Student Project Team Management System
+
+  Mandatory stack: Java 21, Jakarta Servlets/JSP, JDBC, MySQL,
+  Apache Tomcat 10.1, Maven, MVC.
+
+  Build:  mvn clean package      -> target/LetsTeam.war
+  Deploy: copy the WAR into $CATALINA_HOME/webapps/ of Tomcat 10.1
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.letsteam</groupId>
+    <artifactId>LetsTeam</artifactId>
+    <version>1.0.0</version>
+    <packaging>war</packaging>
+
+    <name>LetsTeam</name>
+    <description>Student Project Team Management System - Jakarta Servlets, JSP, JDBC, MySQL</description>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <!-- Provided by Tomcat 10.1, never packaged into the WAR -->
+        <jakarta.servlet.version>6.0.0</jakarta.servlet.version>
+        <jakarta.jsp.version>3.1.1</jakarta.jsp.version>
+
+        <!-- JSTL 3.0 uses the jakarta.tags.* tag libraries (Tomcat 10.x) -->
+        <jakarta.jstl.version>3.0.0</jakarta.jstl.version>
+        <jakarta.jstl.impl.version>3.0.1</jakarta.jstl.impl.version>
+
+        <mysql.connector.version>9.1.0</mysql.connector.version>
+        <junit.version>5.11.3</junit.version>
+    </properties>
+
+    <dependencies>
+
+        <!-- Servlet API: provided by the Tomcat 10.1 container -->
+        <dependency>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+            <version>${jakarta.servlet.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- JSP API: provided by the Tomcat 10.1 container -->
+        <dependency>
+            <groupId>jakarta.servlet.jsp</groupId>
+            <artifactId>jakarta.servlet.jsp-api</artifactId>
+            <version>${jakarta.jsp.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- JSTL 3.0 API + implementation: packaged into WEB-INF/lib -->
+        <dependency>
+            <groupId>jakarta.servlet.jsp.jstl</groupId>
+            <artifactId>jakarta.servlet.jsp.jstl-api</artifactId>
+            <version>${jakarta.jstl.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.web</groupId>
+            <artifactId>jakarta.servlet.jsp.jstl</artifactId>
+            <version>${jakarta.jstl.impl.version}</version>
+        </dependency>
+
+        <!-- MySQL JDBC driver: packaged into WEB-INF/lib -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>${mysql.connector.version}</version>
+        </dependency>
+
+        <!-- Unit tests -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <finalName>LetsTeam</finalName>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-war-plugin</artifactId>
+                <version>3.4.0</version>
+                <configuration>
+                    <failOnMissingWebXml>false</failOnMissingWebXml>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>
