@@ -48,10 +48,12 @@ RUN apk add --no-cache mariadb mariadb-client tzdata
 ENV CATALINA_HOME=/opt/tomcat \
     CATALINA_BASE=/opt/tomcat \
     CATALINA_OPTS="-Xms64m -Xmx320m -XX:MaxMetaspaceSize=192m" \
-    PORT=8080 \
-    LETSTEAM_DB_URL="jdbc:mysql://127.0.0.1:3306/letsteam?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true" \
-    LETSTEAM_DB_USER=letsteam \
-    LETSTEAM_DB_PASSWORD=letsteam_pw
+    PORT=8080
+
+# Database settings come from src/main/resources/db.properties
+# (jdbc:mysql://127.0.0.1:3306/letsteam, user letsteam) which already matches
+# the database the entrypoint creates. LETSTEAM_DB_URL / LETSTEAM_DB_USER /
+# LETSTEAM_DB_PASSWORD can still override them at runtime.
 
 COPY --from=tomcat /opt/tomcat /opt/tomcat
 COPY --from=build /build/target/LetsTeam.war /opt/tomcat/webapps/ROOT.war

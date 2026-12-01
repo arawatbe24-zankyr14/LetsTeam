@@ -26,6 +26,7 @@ start_db() {
         --socket="$SOCKET" \
         --pid-file=/tmp/mysqld.pid \
         --port=3306 \
+        --skip-networking=0 \
         --bind-address=127.0.0.1 \
         --skip-name-resolve \
         --performance-schema=OFF \
@@ -91,9 +92,20 @@ else
     wait_for_db
 fi
 
+# The JDBC driver talks TCP, so make sure the application user can really
+# connect that way before Tomcat starts (a socket-only server would make every
+# page fail with a database error).
+echo "==> Checking the TCP connection used by the application"
+if ! mariadb --protocol=TCP -h 127.0.0.1 -P 3306 -u "$DB_USER" -p"$DB_PASSWORD" \
+        -e "SELECT 1" "$DB_NAME" >/dev/null 2>&1; then
+    echo "ERROR: $DB_USER cannot connect to 127.0.0.1:3306/$DB_NAME over TCP" >&2
+    exit 1
+fi
+echo "==> Database reachable over TCP"
+
 # Tomcat listens on the port the hosting platform gives us.
 echo "==> Starting Tomcat on port $HTTP_PORT"
 sed -i "s/port=\"8080\"/port=\"${HTTP_PORT}\" address=\"0.0.0.0\"/" \
     "$CATALINA_HOME/conf/server.xml"
 
-exec catalina.sh run
+exec "$CATALINA_HOME/bin/catalina.sh" run
